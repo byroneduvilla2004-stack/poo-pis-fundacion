@@ -1,15 +1,41 @@
-//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
-// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
+import java.util.Scanner;
+
+/**
+ * Asignatura: POO
+ * Autor: Byron Villa
+ * Problema: Coordinar el menu principal de la bodega sin tener toda la logica metida dentro del main,
+ * manteniendo los arreglos paralelos limpios y llamando a cada metodo segun la opcion elegida.
+ * Como resolverlo:
+ * Deje el main unicamente como controlador usando un bucle do-while y un switch mejorado
+ * que delega cada accion a los metodos static de la clase BodegaFundacion.
+ */
 public class Main {
     public static void main(String[] args) {
-        /*Imprima con ciclos anidados una matriz de 4 pasillos × 5 estantes con el código de ubicación de
-cada estante (por ejemplo, P2-E3).*/
-        for (int i = 1; i <= 4; i++) {
-            for (int j = 1; j <= 5; j++) {
-                System.out.print("P" + i + "-E" + j + "  ");
+        Scanner sc = new Scanner(System.in);
+
+        // estos son los 4 arreglos paralelos con los datos iniciales de la bodega
+        String[] nombres = {"Leche", "Toallas higienicas", "Atún", "Paracetamol", "Manzanas"};
+        char[] categorias = {'A', 'R', 'A', 'M', 'A'};
+        int[] cantidades = {25, 100, 23, 67, 45};
+        int[] caducidad = {30, -1, 126, 100, 8};
+
+        int opciones;
+        do {
+            BodegaFundacion.mostrarMenuPrincipal();
+            opciones = BodegaFundacion.leerEnteroValidado(sc, "Seleccione una opción (1-5): ",
+                    BodegaFundacion.OPCION_MIN, BodegaFundacion.OPCION_SALIR);
+
+            // segun lo que elija el usuario llama al metodo static que toca
+            switch (opciones) {
+                case 1 -> BodegaFundacion.listarInventario(nombres, categorias, cantidades, caducidad);
+                case 2 -> BodegaFundacion.ingresarStock(sc, nombres, cantidades);
+                case 3 -> BodegaFundacion.despacharStock(sc, nombres, cantidades);
+                case 4 -> BodegaFundacion.generarAlertasCaducidad(nombres, categorias, caducidad);
+                case 5 -> BodegaFundacion.mostrarResumenFinal(nombres, cantidades, caducidad);
             }
             System.out.println();
-        }
+        } while (opciones != BodegaFundacion.OPCION_SALIR);
 
+        sc.close();
     }
 }
