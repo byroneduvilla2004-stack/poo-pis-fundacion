@@ -1,106 +1,62 @@
-package integradorpis;
+package modelo;
 
 /**
  * Asignatura: POO
  * Autor: Byron Villa
- * Problema: ¿Cómo organizar en la bodega del Centro Familia de Familias a los distintos tipos
- * de donantes (persona natural, empresa e institución pública) sin repetir sus datos básicos,
- * pero sacando un certificado diferente para cada uno?
+ * Problema: Como registrar a los aportantes de la fundacion protegiendo su identificador y datos base.
  * Como resolverlo:
- * voy a crear una clase padre Donante con los datos comunes (id, nombre y telefono)
- * usando protected para que las clases hijas los hereden directo.
- * Luego creo 3 subclases con extends y sobrescribo tipoCertificado() con @Override
- * en cada una para no andar usando if a cada rato.
+ * Declaro todos los atributos como private y expongo solo getters y setTelefono validado.
  */
 public class Donante {
 
-    // coloque protected para que las clases hijas puedan usar estos atributos sin pedir getters a cada rato
-    protected String id;
-    protected String nombre;
-    protected String telefono;
+    private String id;
+    private String nombre;
+    private String telefono;
+    private String tipo;
 
     public Donante(String id, String nombre, String telefono) {
-        this.id = id;
-        this.nombre = nombre;
-        this.telefono = telefono;
+        this(id, nombre, telefono, "Persona Natural");
+    }
+
+    public Donante(String id, String nombre, String telefono, String tipo) {
+        if (id == null || id.trim().isEmpty()) {
+            throw new IllegalArgumentException("El ID del donante no puede estar vacio.");
+        }
+        if (nombre == null || nombre.trim().isEmpty()) {
+            throw new IllegalArgumentException("El nombre del donante no puede estar vacio.");
+        }
+        this.id = id.trim();
+        this.nombre = nombre.trim();
+        setTelefono(telefono);
+        this.tipo = (tipo == null || tipo.trim().isEmpty()) ? "General" : tipo.trim();
+    }
+
+    public String getId() {
+        return id;
     }
 
     public String getNombre() {
         return nombre;
     }
 
-    // este metodo comun se hereda igualito en las 3 subclases para no repetir codigo
-    public String obtenerContacto() {
-        return nombre + " (Tel: " + telefono + ")";
+    public String getTelefono() {
+        return telefono;
     }
 
-    // metodo base que despues voy a sobrescribir segun el tipo de donante
-    public String tipoCertificado() {
-        return "Comprobante general de donacion";
-    }
-}
-
-// use extends para heredar lo basico de Donante y solo agregar cedula y si es recurrente
-class PersonaNatural extends Donante {
-    private String cedula;
-    private boolean esRecurrente;
-
-    public PersonaNatural(String id, String nombre, String telefono, String cedula, boolean esRecurrente) {
-        super(id, nombre, telefono); // con super llamo al constructor del padre para no volver a asignar id, nombre y telefono
-        this.cedula = cedula;
-        this.esRecurrente = esRecurrente;
+    public String getTipo() {
+        return tipo;
     }
 
-    // puse @Override porque una persona natural saca recibo simple con cedula, no factura ni acta
-    @Override
-    public String tipoCertificado() {
-        return "Recibo Simple Personal - CI: " + cedula + (esRecurrente ? " [Donante Frecuente]" : "");
-    }
-
-    // metodo propio solo para personas naturales
-    public String agradecerPorWhatsApp() {
-        return "Mensaje directo enviado a " + nombre + " (" + telefono + ")";
-    }
-}
-
-class Empresa extends Donante {
-    private String ruc;
-    private String razonSocial;
-
-    public Empresa(String id, String nombre, String telefono, String ruc, String razonSocial) {
-        super(id, nombre, telefono);
-        this.ruc = ruc;
-        this.razonSocial = razonSocial;
-    }
-
-    // sobrescribo para que a las empresas les salga el certificado tributario con RUC
-    @Override
-    public String tipoCertificado() {
-        return "Certificado Tributario SRI - RUC: " + ruc + " (" + razonSocial + ")";
-    }
-
-    // metodo especializado solo para empresas
-    public double calcularDeduccionImpuesto(double valorDonado) {
-        return valorDonado * 0.15;
-    }
-}
-
-class InstitucionPublica extends Donante {
-    private String codigoEntidad;
-    private String ministerio;
-
-    public InstitucionPublica(String id, String nombre, String telefono, String codigoEntidad, String ministerio) {
-        super(id, nombre, telefono);
-        this.codigoEntidad = codigoEntidad;
-        this.ministerio = ministerio;
+    //con el setter justificado: el donante puede cambiar de numero telefonico
+    public void setTelefono(String telefono) {
+        if (telefono == null || telefono.trim().length() < 7) {
+            throw new IllegalArgumentException("Telefono invalido para el donante.");
+        }
+        this.telefono = telefono.trim();
     }
 
     @Override
-    public String tipoCertificado() {
-        return "Acta de Transferencia Interinstitucional - Entidad: " + codigoEntidad + " (" + ministerio + ")";
-    }
-
-    public String registrarConvenio() {
-        return "Convenio marco validado con " + ministerio;
+    public String toString() {
+        return "Donante [" + id + "] " + nombre + " (" + tipo + ") - Tel: " + telefono;
     }
 }
