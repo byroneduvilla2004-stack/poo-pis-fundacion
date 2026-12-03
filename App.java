@@ -1,109 +1,73 @@
-import modelo.Beneficiario;
-import modelo.Bodega;
-import modelo.Donante;
-import modelo.Movimiento;
+import modelo.ArticuloAseo;
+import modelo.Medicina;
 import modelo.Producto;
-import servicio.PruebaAccesoExterno;
+import modelo.ProductoPerecible;
+import modelo.Ropa;
 
 /**
  * Asignatura: POO
  * Autor: Byron Villa
- * Problema: Como integrar y validar en consola la encapsulacion, excepciones, alias y copia defensiva del sistema PIS.
+ * Fecha: 02/12/2026
+ * Problema: Integrar herencia, encadenamiento super(...), sobrescritura con @Override,
+ * enlace dinamico en arreglos polimorficos e instanceof con pattern matching en el sistema PIS.
  * Como resolverlo:
- * Creo la bodega con capacidad 10, agrego 5 productos, ejecuto 3 despachos, pruebo try-catch, == vs alias y fuga de representacion.
+ * Instancio las 5 clases de la jerarquia, las almaceno en un arreglo Producto[], ejecuto
+ * recorrido polimorfico y valido 6 casos de prueba (normales, limite y erroneos).
  */
 public class App {
-
     public static void main(String[] args) {
-        System.out.println(" SISTEMA DE INVENTARIO PIS - FUNDACION UNA FAMILIA DE FAMILIAS (M1 S7-10)");
+        System.out.println(" PRACTICO-EXPERIMENTAL INTEGRADOR (M1 S11-13) - FUNDACION FAMILIA DE FAMILIAS");
 
-        // 1. creo la bodega con capacidad 10, donante y beneficiario
-        Bodega bodega = new Bodega(10);
-        Donante donante1 = new Donante("DON-01", "Ferreteria Industrial Quito", "022456789", "Empresa");
-        Beneficiario familia1 = new Beneficiario("1718293045", "Familia Quispe", 4);
+        // CP-01: Encadenamiento de constructores con super(...)
+        System.out.println("\n--- CP-01: ENCADENAMIENTO DE CONSTRUCTORES (SUPER) ---");
+        Producto p1 = new Producto("HER-01", "Kit Herramientas Carpinteria", 10);
+        Producto p2 = new ProductoPerecible("ALI-01", "Arroz Quintal 50lb", 20, 4, 12);
+        Producto p3 = new Medicina("MED-01", "Insulina NPH", 8, 3, 25, true);
+        Producto p4 = new Ropa("ROP-01", "Chompa Termica Infantil", 6, 2, "Talla 8");
+        Producto p5 = new ArticuloAseo("ASE-01", "Cloro Desinfectante 5L", 5, 2, true);
 
-        System.out.println("\n--- 1. REGISTRO DE DONANTE, BENEFICIARIO Y 5 PRODUCTOS ---");
-        System.out.println(donante1);
-        System.out.println(familia1);
-        bodega.actualizarCensoFamiliar(familia1, 5);
-        System.out.println("Actualizacion interna en modelo -> " + familia1);
+        // CP-02: Arreglo polimorfico Producto[] y pattern matching con instanceof
+        System.out.println("\n--- CP-02: RECORRIDO POLIMORFICO Y PATTERN MATCHING (INSTANCEOF) ---");
+        Producto[] inventario = {p1, p2, p3, p4, p5};
 
-        // agrego 5 productos usando los constructores sobrecargados
-        Producto p1 = new Producto("ALI-01", "Arroz 1 kg", 50);
-        Producto p2 = new Producto("ALI-02", "Aceite vegetal 1 L", 20);
-        Producto p3 = new Producto("MED-01", "Paracetamol 500 mg", 15);
-        Producto p4 = new Producto("HER-01", "Martillo de carpinteria", 8);
-        Producto p5 = new Producto("ALI-03", "Leche en polvo (lote antiguo)", 5, true);
+        for (Producto p : inventario) {
+            // Enlace dinamico: Java ejecuta el toString() de cada subclase
+            System.out.println(p);
 
-        bodega.agregarProducto(p1, donante1);
-        bodega.agregarProducto(p2, donante1);
-        bodega.agregarProducto(p3, donante1);
-        bodega.agregarProducto(p4, donante1);
-        bodega.agregarProducto(p5, donante1);
-
-        System.out.println("Total de productos creados (atributo static): " + Producto.getTotalProductosCreados());
-
-        // 2. ejecuto 3 despachos (2 validos y 1 invalido) + prueba de ingreso negativo con try-catch
-        System.out.println("\n--- 2. PRUEBAS DE DESPACHO E INVARIANTE DE STOCK (TRY-CATCH) ---");
-        try {
-            bodega.despacharProducto("ALI-01", 10, familia1); // despacho 1: valido
-            System.out.println("Despacho 1 exitoso -> Nuevo stock ALI-01: " + p1.getCantidad());
-
-            bodega.despacharProducto("ALI-02", 5, familia1);  // despacho 2: valido
-            System.out.println("Despacho 2 exitoso -> Nuevo stock ALI-02: " + p2.getCantidad());
-
-            // despacho 3: invalido (pide 30 cuando solo quedan 15)
-            System.out.println("Intentando despacho 3 invalido (30 unidades de MED-01)...");
-            bodega.despacharProducto("MED-01", 30, familia1);
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            System.out.println("Excepcion capturada correctamente: " + e.getMessage());
+            // Pattern matching (Java 16+): filtra solo ProductoPerecible y sus hijas (Medicina)
+            if (p instanceof ProductoPerecible pp) {
+                System.out.println("   * [Filtro Perecible] " + pp.getNombre()
+                        + " -> Dias para caducar: " + pp.getDiasParaCaducar()
+                        + " | Alerta preventiva: " + pp.diasAlerta() + " dias");
+            }
         }
 
-        // prueba adicional de invariante: intentar ingresar cantidad negativa
+        // CP-03: Sobrescritura (@Override + super) y sobrecarga de despachar
+        System.out.println("\n--- CP-03: SOBRESCRITURA Y SOBRECARGA DE DESPACHAR ---");
+        p3.despachar(2, "Familia Morales (Zona Cotocollao)");
+        p5.despachar(1, "Familia Quispe");
+
+        // CP-04: Caso limite - Despacho exacto dejando stock en 0 y activando alerta minima
+        System.out.println("\n--- CP-04: CASO LIMITE (DESPACHO TOTAL DE SALDO DISPONIBLE) ---");
+        p4.despachar(6);
+
+        // CP-05: Caso erroneo - Intento de despachar producto caducado (diasParaCaducar = 0)
+        System.out.println("\n--- CP-05: CASO ERRONEO (BLOQUEO DE PRODUCTO CADUCADO) ---");
+        Producto pCaducado = new ProductoPerecible("ALI-99", "Leche Entera UHT", 10, 2, 0);
         try {
-            System.out.println("Intentando ingresar -5 unidades en HER-01...");
-            p4.ingresar(-5);
+            pCaducado.despachar(2);
         } catch (IllegalArgumentException e) {
-            System.out.println("Excepcion capturada correctamente: " + e.getMessage());
+            System.out.println("  [Excepcion Capturada] " + e.getMessage());
         }
 
-        // 3. diferencia entre == y alias (dos referencias al mismo objeto)
-        System.out.println("\n--- 3. DIFERENCIA ENTRE == Y ALIAS DE REFERENCIA ---");
-        Producto aliasP1 = p1; // apunta al mismo objeto en memoria que p1
-        Producto p1MismosDatos = new Producto("ALI-01", "Arroz 1 kg", 40); // objeto distinto en memoria
-
-        System.out.println("p1 == aliasP1 (misma referencia): " + (p1 == aliasP1));
-        System.out.println("p1 == p1MismosDatos (objetos distintos): " + (p1 == p1MismosDatos));
-        aliasP1.ingresar(5); // al modificar el alias, tambien cambia p1
-        System.out.println("Stock de p1 tras ingresar 5 mediante aliasP1: " + p1.getCantidad());
-
-        // 4. demostracion de fuga de representacion vs copia defensiva
-        System.out.println("\n--- 4. FUGA DE REPRESENTACION VS COPIA DEFENSIVA ---");
-        Producto[] copiaSegura = bodega.getInventario();
-        copiaSegura[0] = null; // modifico la copia devuelta
-        System.out.println("Tras anular copia[0] con copia defensiva, inventario real[0] sigue intacto: "
-                + bodega.getInventario()[0].getCodigo());
-
-        Producto[] fugaDirecta = bodega.getInventarioInseguro();
-        Producto respaldo = fugaDirecta[0];
-        fugaDirecta[0] = null; // altero directamente el arreglo interno
-        System.out.println("Tras anular fuga[0] sin copia defensiva, inventario real[0] quedo en: "
-                + bodega.getInventario()[0]);
-        fugaDirecta[0] = respaldo; // restauro el elemento para listar el inventario completo
-
-        // 5. verificacion de acceso entre paquetes y listado final
-        System.out.println("\n--- 5. VERIFICACION ENTRE PAQUETES E INVENTARIO FINAL ---");
-        PruebaAccesoExterno pruebaExterna = new PruebaAccesoExterno();
-        pruebaExterna.verificarRestricciones(familia1, p1);
-
-        System.out.println("\nInventario actual en Bodega:");
-        for (Producto prod : bodega.getInventario()) {
-            System.out.println("  * " + prod);
+        // CP-06: Caso erroneo - Sobredespacho mayor al stock disponible
+        System.out.println("\n--- CP-06: CASO ERRONEO (SOBREDESPACHO MAYOR AL STOCK) ---");
+        try {
+            p1.despachar(50);
+        } catch (IllegalArgumentException e) {
+            System.out.println("  [Excepcion Capturada] " + e.getMessage());
         }
 
-        System.out.println("\nHistorial inmutable de Movimientos:");
-        for (Movimiento mov : bodega.getHistorial()) {
-            System.out.println("  * " + mov);
-        }
+        System.out.println(" EJECUCION FINALIZADA CORRECTAMENTE - TODAS LAS PRUEBAS VERIFICADAS");
     }
 }

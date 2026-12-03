@@ -3,55 +3,33 @@ package modelo;
 /**
  * Asignatura: POO
  * Autor: Byron Villa
- * Problema: Como modelar los bienes de la fundacion con encapsulacion estricta y conteo global de creacion.
+ * Fecha: 02/12/2026
+ * Problema: Definir la clase base del inventario de la Fundacion Una Familia de Familias
+ * con encapsulacion, sobrecarga de constructores y metodos base sobrescribibles.
  * Como resolverlo:
- * Uso atributos privados, constructores sobrecargados con this(...), un contador static y delego el stock a CuentaStock.
+ * Declaro atributos protected para compartirlos con las subclases, sobrecargo constructores
+ * con this(...) y defino diasAlerta(), despachar() y toString() como base polimorfica.
  */
 public class Producto {
+    protected String codigo;
+    protected String nombre;
+    protected int stock;
+    protected int stockMinimo;
 
-    // todos los atributos son privados
-    private String codigo;
-    private String nombre;
-    private CuentaStock stock;
-    private boolean caducado;
-
-    // atributo static para contar cuantos productos se han instanciado
-    private static int totalProductosCreados = 0;
-
-    // constructor sobrecargado 1: delega al segundo asumiendo que no esta caducado
-    public Producto(String codigo, String nombre, int cantidadInicial) {
-        this(codigo, nombre, cantidadInicial, false);
+    // Sobrecarga de constructor 1: delega con this(...) asignando stock minimo por defecto
+    public Producto(String codigo, String nombre, int stock) {
+        this(codigo, nombre, stock, 5);
     }
 
-    // constructor sobrecargado 2: inicializa todos los datos y valida entradas
-    public Producto(String codigo, String nombre, int cantidadInicial, boolean caducado) {
-        if (codigo == null || codigo.trim().isEmpty()) {
-            throw new IllegalArgumentException("El codigo del producto es obligatorio.");
-        }
-        this.codigo = codigo.trim();
-        setNombre(nombre);
-        this.stock = new CuentaStock(cantidadInicial);
-        this.caducado = caducado;
-        totalProductosCreados++;
+    // Sobrecarga de constructor 2: constructor principal
+    public Producto(String codigo, String nombre, int stock, int stockMinimo) {
+        this.codigo = codigo;
+        this.nombre = nombre;
+        this.stock = Math.max(0, stock);
+        this.stockMinimo = Math.max(1, stockMinimo);
+        System.out.println("  [1. Constructor Producto] Inicializado: " + this.codigo + " - " + this.nombre);
     }
 
-    // metodos de negocio que protegen el estado (no existe setCantidad)
-    public void ingresar(int monto) {
-        this.stock.ingresar(monto);
-    }
-
-    public void despachar(int monto) {
-        if (this.caducado) {
-            throw new IllegalStateException("No se puede despachar un producto caducado: " + this.nombre);
-        }
-        this.stock.despachar(monto);
-    }
-
-    public boolean estaCaducado() {
-        return caducado;
-    }
-
-    // getters justificados para consulta sin permitir alterar la invariante
     public String getCodigo() {
         return codigo;
     }
@@ -60,25 +38,42 @@ public class Producto {
         return nombre;
     }
 
-    public int getCantidad() {
-        return stock.getCantidad();
+    public int getStock() {
+        return stock;
     }
 
-    public static int getTotalProductosCreados() {
-        return totalProductosCreados;
+    // Metodo base sobrescribible para dias de alerta preventiva
+    public int diasAlerta() {
+        return 5;
     }
 
-    // unico setter permitido, con validacion para corregir errores de digitacion
-    public void setNombre(String nombre) {
-        if (nombre == null || nombre.trim().isEmpty()) {
-            throw new IllegalArgumentException("El nombre del producto no puede estar vacio.");
+    // Metodo base sobrescribible para despachar unidades validando saldo
+    public boolean despachar(int cantidad) {
+        if (cantidad <= 0) {
+            throw new IllegalArgumentException("La cantidad a despachar debe ser mayor a cero.");
         }
-        this.nombre = nombre.trim();
+        if (cantidad > stock) {
+            throw new IllegalArgumentException("Stock insuficiente para " + nombre + " (disponible: " + stock + ").");
+        }
+        stock -= cantidad;
+        System.out.println("  -> [Despacho Base] " + nombre + ": -" + cantidad + " u. | Stock restante: " + stock);
+        if (stock <= stockMinimo) {
+            System.out.println("     [AVISO STOCK MINIMO] El producto " + codigo + " quedo en " + stock + " unidades.");
+        }
+        return true;
+    }
+
+    // Polimorfismo estatico (sobrecarga): despachar asignando familia beneficiaria
+    public boolean despachar(int cantidad, String familiaBeneficiaria) {
+        boolean exito = despachar(cantidad);
+        if (exito) {
+            System.out.println("     [Beneficiario] Entregado a: " + familiaBeneficiaria);
+        }
+        return exito;
     }
 
     @Override
     public String toString() {
-        String estado = caducado ? "CADUCADO" : "Vigente";
-        return "[" + codigo + "] " + nombre + " | Stock: " + getCantidad() + " | Estado: " + estado;
+        return "[" + codigo + "] " + nombre + " | Stock: " + stock + " u.";
     }
 }
