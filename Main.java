@@ -1,259 +1,214 @@
-package inventariofundacion;
+package app;
 
-import java.util.InputMismatchException;
+import modelo.*;
+import servicio.ServicioDespacho;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
+
 /*
- * Proyecto Integrador de Saberes (PIS) - Gestión de Inventario de Bodega
- * Institución: Centro de la Familia / Centro del Muchacho Trabajador
- * Integrantes: Jael Perugachi, Byron Villa, Mateo Burgos, Danilo Ramos
- * Asignatura: Programación Orientada a Objetos | Fecha: 17/11/2026
- *
- * DECLARACIÓN DE USO DE IA:
- * Herramienta: Gemini (Google AI) y mermaid.live (para renderizar el diagrama UML).
- * Uso realizado: Apoyo para estructurar el proyecto en 6 clases modulares,
- * comprender el manejo de excepciones (InputMismatchException con try-catch)
- * en las lecturas de consola y organizar el diagrama de clases UML.
- * Verificación: Todo el código fue revisado, comentado y probado manualmente
- * por el grupo en IntelliJ IDEA (ver detalle completo en la Sección 7 del informe).
+ * Nombre: Byron Villa
+ * Problema: tengo que unir todas las clases, el menu por consola y las pruebas en un solo programa.
+ * Solución: arme el menu principal con datos ya cargados y una opcion para correr todos los casos de prueba de una.
  */
 public class Main {
-    public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        GestionInventario gestion = new GestionInventario();
-        int op = 0;
+    private static List<Producto> inventario = new ArrayList<>();
+    private static List<Beneficiario> beneficiarios = new ArrayList<>();
+    private static ServicioDespacho servicio = new ServicioDespacho();
 
-        System.out.println("=== INVENTARIO BODEGA - CENTRO FAMILIA DE FAMILIAS ===");
-        System.out.println("Usuarios prueba -> Jefe: jefe1 / admin123 | Empleado: empleado1 / 1234 | Donante: donante1 / 1234");
+    public static void main(String[] args) {
+        cargarDatosIniciales();
+        Scanner sc = new Scanner(System.in);
+        int opcion;
+
+        // si quito las barras de abajo me sale error rojo porque Producto es abstracta y no se puede instanciar:
+        // Producto pError = new Producto("P00", "Prueba", 5, 10);
 
         do {
-            System.out.println("\n--- ACCESO AL SISTEMA ---");
-            System.out.println("1. Iniciar sesión");
-            System.out.println("2. Registrarse como Donante");
-            System.out.println("3. Salir");
-            System.out.print("Opción: ");
+            System.out.println("  SISTEMA DE INVENTARIO ");
+            System.out.println("1. Registrar nuevo producto (Alimento / Medicamento / Infantil)");
+            System.out.println("2. Despachar producto (Metodo plantilla y sobrecargas)");
+            System.out.println("3. Listar inventario ordenado (Prioridad Comparable o Cantidad Lambda)");
+            System.out.println("4. Exportar inventario y beneficiarios a CSV en pantalla");
+            System.out.println("5. Validar beneficiarios registrados");
+            System.out.println("6. Ejecutar todas las pruebas automaticas (S14 + S16 + Casos Limite)");
+            System.out.println("0. Salir");
+            opcion = leerEntero(sc, "Elige una opcion: ");
 
-            try {
-                op = sc.nextInt();
-                sc.nextLine();
-
-                if (op == 1) {
-                    System.out.print("Usuario: ");
-                    String user = sc.nextLine();
-                    System.out.print("Contraseña: ");
-                    String pass = sc.nextLine();
-
-                    Usuario u = gestion.login(user, pass);
-                    if (u == null) {
-                        System.out.println("[ERROR] Credenciales incorrectas.");
-                    } else if (u instanceof Empleado) {
-                        menuEmpleado(sc, gestion, (Empleado) u);
-                    } else {
-                        menuDonante(sc, gestion, u);
-                    }
-                } else if (op == 2) {
-                    System.out.println("\n--- REGISTRO DE DONANTE ---");
-                    System.out.print("Cédula o RUC: ");
-                    String ced = sc.nextLine();
-                    System.out.print("Nombre completo: ");
-                    String nom = sc.nextLine();
-                    System.out.print("Usuario: ");
-                    String usr = sc.nextLine();
-                    System.out.print("Contraseña: ");
-                    String pwd = sc.nextLine();
-
-                    if (gestion.registrarDonante(ced, nom, usr, pwd)) {
-                        System.out.println("[ÉXITO] Registrado. Inicie sesión en la opción 1.");
-                    } else {
-                        System.out.println("[ERROR] Datos vacíos o usuario/cédula ya registrados.");
-                    }
-                }
-            } catch (InputMismatchException e) {
-                System.out.println("[EXCEPCIÓN] Ingrese un número válido.");
-                sc.nextLine();
+            switch (opcion) {
+                case 1:
+                    registrarProductoMenu(sc);
+                    break;
+                case 2:
+                    despacharMenu(sc);
+                    break;
+                case 3:
+                    listarOrdenadoMenu(sc);
+                    break;
+                case 4:
+                    exportarTodoCSV();
+                    break;
+                case 5:
+                    validarBeneficiarios();
+                    break;
+                case 6:
+                    ejecutarSuitePruebas();
+                    break;
+                case 0:
+                    System.out.println("Saliendo del sistema...");
+                    break;
+                default:
+                    System.out.println("Opcion no valida.");
             }
-        } while (op != 3);
+        } while (opcion != 0);
+
         sc.close();
     }
 
-    // Menú Donante: 1. Categoría -> 2. Nombre -> 3. Código -> 4. Cantidad (stock mínimo estándar = 2)
-    private static void menuDonante(Scanner sc, GestionInventario gestion, Usuario donante) {
-        int op = 0;
-        System.out.println("\nBienvenido/a, " + donante.mostrarPerfil());
-        do {
-            System.out.println("\n--- MENÚ DONANTE ---");
-            System.out.println("1. Donar producto");
-            System.out.println("2. Cerrar sesión");
-            System.out.print("Opción: ");
-            try {
-                op = sc.nextInt();
-                sc.nextLine();
-                if (op == 1) {
-                    System.out.print(gestion.listarCategorias());
-                    System.out.print("1. Elija categoría (1-3): ");
-                    int cat = sc.nextInt();
-                    sc.nextLine();
+    // cargo 8 productos de los 3 tipos y 3 beneficiarios (uno malo a proposito) para probar rapido
+    private static void cargarDatosIniciales() {
+        inventario.add(new Alimento("ALM-01", "Arroz Quintal", 15, 60, false));
+        inventario.add(new Alimento("ALM-02", "Leche Entera", 20, 3, true));
+        inventario.add(new Alimento("ALM-03", "Yogurt Natural", 8, 0, true)); // caso limite/vencido
+        inventario.add(new Medicamento("MED-01", "Paracetamol 500mg", 30, 12, false, false));
+        inventario.add(new Medicamento("MED-02", "Insulina Humana", 5, 10, true, true));
+        inventario.add(new Medicamento("MED-03", "Amoxicilina", 12, 2, false, true)); // caso limite 2 dias
+        inventario.add(new ProductoInfantil("INF-01", "Panales Etapa 3", 25, 180, 6));
+        inventario.add(new ProductoInfantil("INF-02", "Formula Lactea", 10, 8, 0));
 
-                    if (gestion.buscarCategoria(cat) == null) {
-                        System.out.println("[ERROR] Categoría inválida.");
-                        continue;
-                    }
-
-                    System.out.print("2. Nombre del producto: ");
-                    String nom = sc.nextLine();
-                    System.out.print("3. Código (ej. HER-02): ");
-                    String cod = sc.nextLine();
-                    System.out.print("4. Cantidad a donar: ");
-                    int cant = sc.nextInt();
-                    sc.nextLine();
-
-                    if (gestion.registrarProducto(cat, nom, cod, cant, 2, donante.getNombre())) {
-                        System.out.println("[GRACIAS] Donación registrada en bodega.");
-                    } else {
-                        System.out.println("[ERROR] Código repetido o cantidad inválida.");
-                    }
-                }
-            } catch (InputMismatchException e) {
-                System.out.println("[EXCEPCIÓN] Ingrese un número válido.");
-                sc.nextLine();
-            }
-        } while (op != 2);
+        beneficiarios.add(new Beneficiario("1723456789", "Maria Zambrano", 4));
+        beneficiarios.add(new Beneficiario("1798765432", "Carlos Mendoza", 3));
+        beneficiarios.add(new Beneficiario("12345", "Registro Erroneo", 0)); // beneficiario invalido
     }
 
-    // Menú compartido para Empleado y Jefe Supervisor (solo el Jefe ve y aprueba solicitudes)
-    private static void menuEmpleado(Scanner sc, GestionInventario gestion, Empleado emp) {
-        int op = 0;
-        int opcionSalir = emp.isEsSupervisor() ? 6 : 5;
-        String titulo = emp.isEsSupervisor() ? "JEFE SUPERVISOR" : "EMPLEADO";
-        System.out.println("\nBienvenido/a, " + emp.mostrarPerfil());
+    private static void registrarProductoMenu(Scanner sc) {
+        System.out.println("\nTipo: 1. Alimento | 2. Medicamento | 3. Producto Infantil");
+        int tipo = leerEntero(sc, "Seleccione tipo: ");
+        System.out.print("Codigo: ");
+        String cod = sc.nextLine();
+        System.out.print("Nombre: ");
+        String nom = sc.nextLine();
+        int cant = leerEntero(sc, "Cantidad: ");
+        int dias = leerEntero(sc, "Dias para vencer: ");
 
-        do {
-            System.out.println("\n--- MENÚ BODEGA (" + titulo + ") ---");
-            System.out.println("1. Registrar producto");
-            System.out.println("2. Registrar entrada de stock");
-            if (emp.isEsSupervisor()) {
-                System.out.println("3. Aprobar solicitud de despacho");
-                System.out.println("4. Ver solicitudes");
-                System.out.println("5. Consultar inventario y alertas");
-                System.out.println("6. Cerrar sesión");
-            } else {
-                System.out.println("3. Solicitar despacho (Requiere Jefe Supervisor)");
-                System.out.println("4. Consultar inventario y alertas");
-                System.out.println("5. Cerrar sesión");
-            }
-            System.out.print("Opción: ");
-
-            try {
-                op = sc.nextInt();
-                sc.nextLine();
-
-                if (emp.isEsSupervisor()) {
-                    switch (op) {
-                        case 1:
-                            registrarProductoMenu(sc, gestion, emp);
-                            break;
-                        case 2:
-                            registrarEntradaMenu(sc, gestion);
-                            break;
-                        case 3:
-                            System.out.println(gestion.verSolicitudes());
-                            System.out.print("ID de solicitud a aprobar (ej. SOL-1): ");
-                            String idSol = sc.nextLine();
-                            int res = gestion.aprobarDespacho(idSol, emp);
-                            if (res >= 0) {
-                                System.out.println("[AUTORIZADO] Despacho aprobado. Stock restante: " + res);
-                            } else if (res == -2) {
-                                System.out.println("[ERROR] Stock insuficiente.");
-                            } else {
-                                System.out.println("[ERROR] Solicitud no válida o ya aprobada.");
-                            }
-                            break;
-                        case 4:
-                            System.out.println(gestion.verSolicitudes());
-                            break;
-                        case 5:
-                            System.out.println(gestion.listarInventario());
-                            break;
-                        case 6:
-                            System.out.println("Cerrando sesión...");
-                            break;
-                        default:
-                            System.out.println("[ERROR] Opción inválida.");
-                    }
-                } else {
-                    switch (op) {
-                        case 1:
-                            registrarProductoMenu(sc, gestion, emp);
-                            break;
-                        case 2:
-                            registrarEntradaMenu(sc, gestion);
-                            break;
-                        case 3:
-                            System.out.print("Código del producto a retirar: ");
-                            String codSol = sc.nextLine();
-                            System.out.print("Cantidad: ");
-                            int cantSol = sc.nextInt();
-                            sc.nextLine();
-                            String res = gestion.solicitarDespacho(codSol, cantSol, emp.getNombre());
-                            System.out.println(res.startsWith("SOL-")
-                                    ? "[ENVIADA] Solicitud " + res + " creada. Esperando al Jefe Supervisor."
-                                    : "[ERROR] No se pudo crear (" + res + ").");
-                            break;
-                        case 4:
-                            System.out.println(gestion.listarInventario());
-                            break;
-                        case 5:
-                            System.out.println("Cerrando sesión...");
-                            break;
-                        default:
-                            System.out.println("[ERROR] Opción inválida.");
-                    }
-                }
-            } catch (InputMismatchException e) {
-                System.out.println("[EXCEPCIÓN] Ingrese un número válido.");
-                sc.nextLine();
-            }
-        } while (op != opcionSalir);
+        if (tipo == 1) {
+            System.out.print("Es refrigerado? (true/false): ");
+            boolean ref = Boolean.parseBoolean(sc.nextLine());
+            inventario.add(new Alimento(cod, nom, cant, dias, ref));
+        } else if (tipo == 2) {
+            System.out.print("Es refrigerado? (true/false): ");
+            boolean ref = Boolean.parseBoolean(sc.nextLine());
+            System.out.print("Requiere receta? (true/false): ");
+            boolean rec = Boolean.parseBoolean(sc.nextLine());
+            inventario.add(new Medicamento(cod, nom, cant, dias, ref, rec));
+        } else {
+            int edad = leerEntero(sc, "Edad minima en meses: ");
+            inventario.add(new ProductoInfantil(cod, nom, cant, dias, edad));
+        }
+        System.out.println("Producto agregado correctamente.");
     }
 
-    // Métodos auxiliares para evitar duplicar código entre Empleado y Jefe Supervisor
-    private static void registrarProductoMenu(Scanner sc, GestionInventario gestion, Empleado emp) {
-        System.out.print(gestion.listarCategorias());
-        System.out.print("1. Categoría (1-3): ");
-        int cat = sc.nextInt();
-        sc.nextLine();
-        if (gestion.buscarCategoria(cat) == null) {
-            System.out.println("[ERROR] Categoría inválida.");
+    private static void despacharMenu(Scanner sc) {
+        System.out.println("\n--- PRODUCTOS DISPONIBLES ---");
+        for (int i = 0; i < inventario.size(); i++) {
+            System.out.println(i + ". " + inventario.get(i));
+        }
+        int idx = leerEntero(sc, "Indice del producto: ");
+        if (idx < 0 || idx >= inventario.size()) {
+            System.out.println("Indice incorrecto.");
             return;
         }
-        System.out.print("2. Nombre: ");
-        String nom = sc.nextLine();
-        System.out.print("3. Código: ");
-        String cod = sc.nextLine();
-        System.out.print("4. Cantidad: ");
-        int cant = sc.nextInt();
-        sc.nextLine();
-
-        int min = 2; // Valor estándar para empleados
-        if (emp.isEsSupervisor()) {
-            System.out.print("5. Stock mínimo (Solo Jefe): ");
-            min = sc.nextInt();
-            sc.nextLine();
-        }
-
-        System.out.print((emp.isEsSupervisor() ? "6. " : "5. ") + "Nombre del donante: ");
-        String don = sc.nextLine();
-
-        System.out.println(gestion.registrarProducto(cat, nom, cod, cant, min, don)
-                ? "[ÉXITO] Producto registrado." : "[ERROR] Verifique código único y cantidades.");
+        int cant = leerEntero(sc, "Cantidad a despachar: ");
+        servicio.despachar(inventario.get(idx), cant);
     }
 
-    private static void registrarEntradaMenu(Scanner sc, GestionInventario gestion) {
-        System.out.print("Código del producto: ");
-        String codEnt = sc.nextLine();
-        System.out.print("Cantidad a ingresar: ");
-        int cantEnt = sc.nextInt();
-        sc.nextLine();
-        int nuevo = gestion.registrarEntrada(codEnt, cantEnt);
-        System.out.println(nuevo != -1 ? "[ÉXITO] Nuevo stock: " + nuevo : "[ERROR] Producto no encontrado o cantidad inválida.");
+    private static void listarOrdenadoMenu(Scanner sc) {
+        Producto[] arreglo = inventario.toArray(new Producto[0]);
+        System.out.println("\nOrdenar por: 1. Prioridad descendente (Comparable) | 2. Cantidad ascendente (Lambda)");
+        int modo = leerEntero(sc, "Elige modo: ");
+        if (modo == 1) {
+            servicio.ordenarConComparable(arreglo);
+            System.out.println("\n--- INVENTARIO ORDENADO POR PRIORIDAD (COMPARABLE) ---");
+        } else {
+            servicio.ordenarPorCantidadLambda(arreglo);
+            System.out.println("\n--- INVENTARIO ORDENADO POR CANTIDAD (LAMBDA) ---");
+        }
+        for (Producto p : arreglo) {
+            System.out.println(p + " | Almacen: " + p.almacenamiento());
+        }
+    }
+
+    private static void exportarTodoCSV() {
+        System.out.println("\n--- EXPORTACION CSV: PRODUCTOS ---");
+        System.out.println("CODIGO;CATEGORIA;NOMBRE;CANTIDAD;DIAS_VENC;PRIORIDAD");
+        for (Producto p : inventario) {
+            System.out.println(p.exportarCSV());
+        }
+        System.out.println("\n--- EXPORTACION CSV: BENEFICIARIOS ---");
+        System.out.println("CEDULA;NOMBRE;INTEGRANTES;ESTADO");
+        for (Beneficiario b : beneficiarios) {
+            System.out.println(b.exportarCSV());
+        }
+    }
+
+    private static void validarBeneficiarios() {
+        System.out.println("\n--- VALIDACION DE BENEFICIARIOS ---");
+        for (Beneficiario b : beneficiarios) {
+            System.out.println(b.getNombre() + " -> Valido: " + b.validar() + " (" + b.getMensajeValidacion() + ")");
+        }
+    }
+
+    // este metodo corre seguidos los 6 casos de prueba para sacar las capturas del informe
+    private static void ejecutarSuitePruebas() {
+        System.out.println("\n SUITE DE CASOS DE PRUEBA ");
+
+        // caso 1: las 4 sobrecargas de despachar incluyendo varargs
+        System.out.println("\n[CASO 1 - NORMAL] Prueba de las 4 sobrecargas de ServicioDespacho:");
+        Beneficiario maria = beneficiarios.get(0);
+        servicio.despachar(inventario.get(0));
+        servicio.despachar(inventario.get(3), 2);
+        servicio.despachar(inventario.get(6), 3, maria);
+        servicio.despachar(maria, inventario.get(0), inventario.get(3), inventario.get(6));
+
+        // caso 2: los 3 constructores delegados con this() en Donacion
+        System.out.println("\n[CASO 2 - NORMAL] Delegacion de constructores en Donacion:");
+        Donacion d1 = new Donacion("DON-101", inventario.get(0));
+        Donacion d2 = new Donacion("DON-102", "Supermaxi Quito", inventario.get(1));
+        Donacion d3 = new Donacion("DON-103", "Cruz Roja", inventario.get(4), "03/12/2026");
+        System.out.println("  " + d1);
+        System.out.println("  " + d2);
+        System.out.println("  " + d3);
+
+        // caso 3: limite de caducidad (alimento con 0 dias y medicamento con 2 dias)
+        System.out.println("\n[CASO 3 - LIMITE] Intento de despacho de productos en limite de vencimiento:");
+        servicio.despachar(inventario.get(2), 1); // Yogurt 0 dias -> bloqueado
+        servicio.despachar(inventario.get(5), 1); // Amoxicilina 2 dias -> bloqueado
+
+        // caso 4: error de stock excesivo y beneficiario invalido
+        System.out.println("\n[CASO 4 - ERRONEO] Stock mayor al disponible y beneficiario con cedula mala:");
+        servicio.despachar(inventario.get(4), 999);
+        servicio.despachar(inventario.get(0), 1, beneficiarios.get(2));
+
+        // caso 5: comparativa instanceof vs polimorfismo (Principio Abierto/Cerrado)
+        System.out.println("\n[CASO 5 - OCP] Comparativa instanceof vs Polimorfismo con ProductoInfantil:");
+        Producto infantil = inventario.get(6);
+        System.out.println("  Prioridad con instanceof (requiere editar servicio +2 lineas): " + servicio.calcularPrioridadConInstanceof(infantil));
+        System.out.println("  Prioridad polimorfica (0 lineas editadas en servicio): " + servicio.calcularPrioridadPolimorfica(infantil));
+
+        // caso 6: trampa del constructor
+        System.out.println();
+        TrampaConstructorDemo.ejecutarPrueba();
+    }
+
+    // uso este metodo para que no se me caiga el programa si alguien escribe letras en vez de numeros
+    private static int leerEntero(Scanner sc, String mensaje) {
+        while (true) {
+            try {
+                System.out.print(mensaje);
+                return Integer.parseInt(sc.nextLine().trim());
+            } catch (NumberFormatException e) {
+                System.out.println("Ingresa un numero entero valido.");
+            }
+        }
     }
 }
