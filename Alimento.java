@@ -1,44 +1,52 @@
+// Asignatura: POO
+// Autor: Byron Villa
+// Problema: como controlar los alimentos donados que tienen fecha de vencimiento y sacar primero los que estan por caducar
+// Como resolverlo: heredo de Producto e implemento Notificable para revisar los dias que faltan para que caduque y lanzar alerta si quedan menos de 5 dias
+
 package modelo;
 
-/*
- * Nombre: Byron Villa
- * Problema: la comida se dana rapido y algunos productos necesitan refrigeracion en la fundacion.
- * Solución: hice que Alimento herede de Producto y calcule su propia alerta y prioridad segun si va al frio o no.
- */
-public class Alimento extends Producto {
-    protected boolean refrigerado;
+import contrato.Notificable;
 
-    public Alimento(String codigo, String nombre, int cantidad, int diasVencimiento, boolean refrigerado) {
-        super(codigo, nombre, cantidad, diasVencimiento);
-        this.refrigerado = refrigerado;
+public class Alimento extends Producto implements Notificable {
+
+    private int diasParaCaducar;
+
+    public Alimento(String codigo, String nombre, int stock, int stockMinimo, int diasParaCaducar) {
+        super(codigo, nombre, stock, stockMinimo);
+        this.diasParaCaducar = diasParaCaducar;
+    }
+
+    // sobrescritura con enlace dinamico segun los dias de vencimiento
+    @Override
+    public String calcularPrioridadEntrega() {
+        if (diasParaCaducar <= 5) {
+            return "ALTA (vence en " + diasParaCaducar + " dias, entregar hoy)";
+        } else if (diasParaCaducar <= 15) {
+            return "MEDIA (vence en " + diasParaCaducar + " dias)";
+        }
+        return "NORMAL (vence en " + diasParaCaducar + " dias)";
     }
 
     @Override
-    public String categoria() {
-        return "Alimento";
+    public String generarAlertaStock() {
+        return "ALERTA ALIMENTO: " + nombre + " | Stock: " + stock + " | Caduca en " + diasParaCaducar + " dias.";
     }
 
     @Override
-    public int diasAlerta() {
-        // si necesita frio aviso 5 dias antes, si es seco aviso con 10 dias
-        return refrigerado ? 5 : 10;
+    public boolean requiereAtencionUrgente() {
+        return diasParaCaducar <= 5 || necesitaReposicion();
     }
 
     @Override
-    public boolean puedeDespacharse() {
-        // no dejo entregar comida que ya tenga 0 dias o menos porque esta danada
-        return diasVencimiento > 0 && cantidad > 0;
+    public void enviarNotificacion(String destinatario) throws IllegalArgumentException {
+        if (destinatario == null || destinatario.trim().isEmpty()) {
+            throw new IllegalArgumentException("el destinatario no puede estar vacio");
+        }
+        System.out.println("Notificacion enviada a " + destinatario + " -> " + generarAlertaStock());
     }
 
     @Override
-    public int prioridad() {
-        // si ya esta cerca de vencerse le subo la prioridad a 4
-        if (diasVencimiento <= diasAlerta()) return 4;
-        return 2;
-    }
-
-    @Override
-    public String almacenamiento() {
-        return refrigerado ? "Cuarto frio (2C a 6C)" : "Estanteria seca ventilada";
+    public String toString() {
+        return super.toString() + " | Tipo: Alimento | Caduca en: " + diasParaCaducar + " dias";
     }
 }

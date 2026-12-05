@@ -1,41 +1,52 @@
+// Asignatura: POO
+// Autor: Byron Villa
+// Problema: como gestionar los medicamentos del dispensario sabiendo cuales piden receta medica y cuales tienen poco stock
+// Como resolverlo: creo la clase Medicina que extiende Producto e implementa Notificable para dar prioridad critica cuando hay pocas unidades o vencen pronto
+
 package modelo;
 
-/**
- * Asignatura: POO
- * Autor: Byron Villa
- * Fecha: 02/12/2026
- * Problema: Especializar los productos perecibles para medicamentos que exigen mayor
- * anticipacion de alerta y control de cadena de frio.
- * Como resolverlo:
- * Heredo de ProductoPerecible, encadeno super(...) y sobrescribo diasAlerta(), despachar()
- * y toString() apoyandome en super.
- */
-public class Medicina extends ProductoPerecible {
-    private boolean requiereRefrigeracion;
+import contrato.Notificable;
 
-    public Medicina(String codigo, String nombre, int stock, int stockMinimo, int diasParaCaducar, boolean requiereRefrigeracion) {
-        super(codigo, nombre, stock, stockMinimo, diasParaCaducar);
-        this.requiereRefrigeracion = requiereRefrigeracion;
-        System.out.println("      [3. Constructor Medicina] Refrigeracion: " + (this.requiereRefrigeracion ? "Si (2-8 C)" : "No"));
+public class Medicina extends Producto implements Notificable {
+
+    private boolean requiereReceta;
+    private int diasParaCaducar;
+
+    public Medicina(String codigo, String nombre, int stock, int stockMinimo, boolean requiereReceta, int diasParaCaducar) {
+        super(codigo, nombre, stock, stockMinimo);
+        this.requiereReceta = requiereReceta;
+        this.diasParaCaducar = diasParaCaducar;
     }
 
+    // sobrescritura especifica para medicinas
     @Override
-    public int diasAlerta() {
-        // Aumenta en 15 dias la alerta de ProductoPerecible (total 30 dias)
-        return super.diasAlerta() + 15;
-    }
-
-    @Override
-    public boolean despachar(int cantidad) {
-        boolean exito = super.despachar(cantidad);
-        if (exito && requiereRefrigeracion) {
-            System.out.println("     [Protocolo Medico] Entregar en empaque termico refrigerado (2-8 C).");
+    public String calcularPrioridadEntrega() {
+        if (necesitaReposicion() || diasParaCaducar <= 10) {
+            return "CRITICA (medicamento escaso o proximo a vencer)";
         }
-        return exito;
+        return requiereReceta ? "CONTROLADA (entregar solo con receta)" : "ESTANDAR (venta libre)";
+    }
+
+    @Override
+    public String generarAlertaStock() {
+        return "ALERTA MEDICINA: " + nombre + " | Stock: " + stock + " | Receta: " + (requiereReceta ? "Si" : "No");
+    }
+
+    @Override
+    public boolean requiereAtencionUrgente() {
+        return necesitaReposicion() || diasParaCaducar <= 10;
+    }
+
+    @Override
+    public void enviarNotificacion(String destinatario) throws IllegalArgumentException {
+        if (destinatario == null || destinatario.trim().isEmpty()) {
+            throw new IllegalArgumentException("falta el correo del encargado medico");
+        }
+        System.out.println("Notificacion medica enviada a " + destinatario + " -> " + generarAlertaStock());
     }
 
     @Override
     public String toString() {
-        return super.toString() + " | Cadena frio: " + (requiereRefrigeracion ? "Si" : "No");
+        return super.toString() + " | Tipo: Medicina | Receta: " + (requiereReceta ? "Si" : "No");
     }
 }

@@ -1,49 +1,55 @@
-/*
-Asignatura: POO
-Autor: Byron Villa
-Problema: Como comprobar que todos los metodos de validacion funcionen tanto con datos buenos como con errores y casos limite.
-Como resolverlo:
-Llamo a cada metodo desde el main pasandole ejemplos validos e invalidos de usuario, clave, correo, celular e intentos de ingreso para verificar las salidas en consola.
-*/
+// Asignatura: POO
+// Autor: Byron Villa
+// Problema: como probar todos los casos del deber integrador en consola (polimorfismo de librerias Java, sobrecarga, interfaces y casos de control)
+// Como resolverlo: armo el main con pruebas ordenadas para verificar que el sistema responda bien con datos normales y tambien cuando le metemos errores a proposito
+
+package app;
+
+import modelo.Alimento;
+import modelo.Medicina;
+import modelo.ResumenInventario;
+import modelo.Ropa;
+import servicio.Inventario;
+import java.awt.Graphics;
+import java.awt.image.BufferedImage;
 
 public class Main {
     public static void main(String[] args) {
 
-        ValidadorUsuario validador = new ValidadorUsuario();
+        Inventario gestor = new Inventario();
 
-        System.out.println("Usuario 'byron_uti' (valido): " + validador.validarUsuario("byron_uti"));
-        System.out.println("Usuario 'ab' (invalido, muy corto): " + validador.validarUsuario("ab"));
-        System.out.println("Clave 'Fundacion2026' (valida): " + validador.validarClave("Fundacion2026"));
-        System.out.println("Clave 'sololetras' (invalida, sin numeros): " + validador.validarClave("sololetras"));
+        // creo objetos de distintas subclases de Producto
+        Alimento arroz = new Alimento("ALI-01", "Quintal de Arroz", 12, 15, 4);
+        Medicina paracetamol = new Medicina("MED-01", "Paracetamol 500mg", 8, 10, false, 25);
+        Ropa chompa = new Ropa("ROP-01", "Chompa termica infantil", 30, 10, "M");
 
-        System.out.println("Validación de correo electronico");
-        System.out.println("Correo 'byron.villa@indoamerica.edu.ec' (valido): " + validador.validarCorreo("byron.villa@indoamerica.edu.ec"));
-        System.out.println("Correo 'voluntario@gmail.com' (valido): " + validador.validarCorreo("voluntario@gmail.com"));
-        System.out.println("Correo 'byrongmail.com' (invalido, sin arroba): " + validador.validarCorreo("byrongmail.com"));
-        System.out.println("Correo 'byron@gmail' (invalido, sin punto de dominio): " + validador.validarCorreo("byron@gmail"));
-        System.out.println("Correo 'byron villa@gmail.com' (invalido, con espacio): " + validador.validarCorreo("byron villa@gmail.com"));
+        gestor.agregarProducto(arroz);
+        gestor.agregarProducto(paracetamol);
+        gestor.agregarProducto(chompa);
 
-        System.out.println("Prueba de celular");
-        System.out.println("Celular '0987654321' (valido): " + validador.validarCelularEcuatoriano("0987654321"));
-        System.out.println("Celular '0991234567' (valido): " + validador.validarCelularEcuatoriano("0991234567"));
-        System.out.println("Celular '0887654321' (invalido, no empieza con 09): " + validador.validarCelularEcuatoriano("0887654321"));
-        System.out.println("Celular '09876543' (invalido, menos de 10 digitos): " + validador.validarCelularEcuatoriano("09876543"));
-        System.out.println("Celular '098765432a' (invalido, tiene letra): " + validador.validarCelularEcuatoriano("098765432a"));
+        System.out.println(" 1. PRUEBA DE SOBRECARGA DE METODOS (REGISTRAR ENTRADA");
+        arroz.registrarEntrada(5); // version 1: solo cantidad
+        System.out.println("Stock de arroz luego de entrada simple: " + arroz.consultarStockActual() + " uds.");
+        paracetamol.registrarEntrada(10, "Donacion Cruz Roja Quito"); // version 2: cantidad + motivo
 
-        System.out.println("Prueba control de ingreso");
-        // primer intento fallido
-        validador.intentarIngreso("admin_fundacion", "claveMala1");
-        // segundo intento fallido
-        validador.intentarIngreso("usuario_malo", "Quito2026");
-        // tercer intento fallido -> aca se debe bloquear
-        validador.intentarIngreso("admin_fundacion", "otraMala3");
-        // cuarto intento -> aunque ponga los datos correctos ya debe salir bloqueado
-        System.out.println("Intentando entrar despues del bloqueo con datos correctos:");
-        validador.intentarIngreso("admin_fundacion", "Quito2026");
+        System.out.println(" 2. POLIMORFISMO Y ENLACE DINAMICO (toString Y PRIORIDADES)");
+        gestor.mostrarReportePolimorfico();
 
-        System.out.println("Prueba ingreso antes del límite");
-        ValidadorUsuario validador2 = new ValidadorUsuario();
-        validador2.intentarIngreso("admin_fundacion", "error1");
-        validador2.intentarIngreso("admin_fundacion", "Quito2026");
+        System.out.println("3. POLIMORFISMO EN LIBRERIA SWING (paintComponent) ");
+        ResumenInventario panel = new ResumenInventario(gestor.getListaProductos().size());
+        BufferedImage lienzo = new BufferedImage(300, 120, BufferedImage.TYPE_INT_RGB);
+        Graphics g = lienzo.getGraphics();
+        panel.paint(g); // JComponent llama polimorficamente a paintComponent(g)
+
+        System.out.println(" 4. PRUEBA DE CONTRATOS (INTERFACES Y CASOS DE CONTROL)");
+        // caso valido: retirar 10 unidades de arroz
+        gestor.procesarSalidaPorContrato(arroz, 10);
+        // caso de control 1: intentar retirar mas de lo que hay en stock
+        gestor.procesarSalidaPorContrato(paracetamol, 50);
+        // caso de control 2: intentar retirar cantidad negativa (dispara excepcion controlada)
+        gestor.procesarSalidaPorContrato(chompa, -3);
+
+        System.out.println();
+        gestor.revisarAlertasUrgentes("bodega@unafamiliadefamilias.org");
     }
 }
